@@ -4,6 +4,7 @@ import type { LeagueData, Match, MatchStatus } from "./types";
 import { teamFromApi } from "./teams";
 import { computeStandings } from "./standings";
 import { warsawDate } from "./format";
+import { applyLiveScores } from "./apiFootball";
 
 // TheSportsDB: darmowe API, działa bez rejestracji (klucz testowy "123").
 // Darmowy klucz ucina tabelę do 5 drużyn, dlatego tabelę liczymy sami z wyników kolejek.
@@ -152,6 +153,9 @@ export async function fetchFromSportsDb(now = new Date()): Promise<LeagueData> {
   const matches = [...new Map(events.map((e) => [e.idEvent, toMatch(e)])).values()].sort((a, b) =>
     a.kickoff.localeCompare(b.kickoff),
   );
+
+  // Opcjonalnie: dokładniejsze wyniki na żywo z API-Football (gdy jest klucz).
+  await applyLiveScores(matches, now);
 
   const today = warsawDate(now);
   const todays = matches.filter((m) => warsawDate(new Date(m.kickoff)) === today);
