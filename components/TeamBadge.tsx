@@ -1,7 +1,24 @@
+"use client";
+import { useState } from "react";
 import type { Team } from "@/lib/types";
 
-// Kółko z inicjałami w barwie klubu, zamiast herbów (prawa do herbów mają kluby).
+/** Herb klubu. Gdy obrazek się nie wczyta, pokazujemy kółko z inicjałami w barwie klubu. */
 export default function TeamBadge({ team, size = 26 }: { team: Team; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  if (team.crest && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={team.crest}
+        alt=""
+        width={size}
+        height={size}
+        className="crest"
+        loading="lazy"
+        onError={() => setFailed(true)}
+      />
+    );
+  }
   const initials = team.name
     .split(/[\s-]+/)
     .filter((w) => /^\p{Lu}/u.test(w))

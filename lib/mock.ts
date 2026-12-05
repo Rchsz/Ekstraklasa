@@ -1,9 +1,9 @@
-import type { LeagueData, Match, StandingRow } from "./types";
-import { TEAM_BY_ID as T } from "./teams";
+import type { LeagueData, Match } from "./types";
+import { TEAMS, teamFromApi } from "./teams";
+import { computeStandings } from "./standings";
 
-// Dane demonstracyjne: zmyślone wyniki, żeby strona działała bez klucza API.
+// Dane demonstracyjne, gdy API nie odpowiada. Wyniki są zmyślone.
 
-/** Dzisiejsza data o podanej godzinie czasu polskiego, niezależnie od strefy serwera. */
 function todayAt(hh: number, mm: number) {
   const tz = "Europe/Warsaw";
   const date = new Intl.DateTimeFormat("sv-SE", { timeZone: tz }).format(new Date());
@@ -16,44 +16,32 @@ function todayAt(hh: number, mm: number) {
   return new Date(`${date}T${pad(hh)}:${pad(mm)}:00${offset}`).toISOString();
 }
 
+const ids = Object.keys(TEAMS);
+const t = (id: string) => teamFromApi(id, TEAMS[id].name);
+
 export function mockLeague(): LeagueData {
+  // Prosta "historia" sezonu: każdy z każdym raz, wynik z deterministycznej formuły.
+  const past: Match[] = [];
+  for (let i = 0; i < ids.length; i++)
+    for (let j = i + 1; j < ids.length; j++) {
+      const s = (i * 7 + j * 3) % 5;
+      past.push({
+        id: `p${i}-${j}`, home: t(ids[i]), away: t(ids[j]), kickoff: new Date(Date.now() - (i + j) * 86400000).toISOString(),
+        status: "finished", homeGoals: (s + i) % 3, awayGoals: (s + j) % 3, round: 1,
+      });
+    }
   const today: Match[] = [
-    { id: "m1", home: T.korona, away: T.motor, kickoff: todayAt(12, 15), status: "finished", homeGoals: 2, awayGoals: 1, round: "Kolejka 17" },
-    { id: "m2", home: T.lechia, away: T.pogon, kickoff: todayAt(14, 45), status: "finished", homeGoals: 1, awayGoals: 1, round: "Kolejka 17" },
-    { id: "m3", home: T.lech, away: T.rakow, kickoff: todayAt(17, 30), status: "live", minute: 67, homeGoals: 1, awayGoals: 0, round: "Kolejka 17" },
-    { id: "m4", home: T.jagiellonia, away: T.widzew, kickoff: todayAt(17, 30), status: "live", minute: 61, homeGoals: 0, awayGoals: 0, round: "Kolejka 17" },
-    { id: "m5", home: T.legia, away: T.gornik, kickoff: todayAt(20, 15), status: "upcoming", round: "Kolejka 17" },
+    { id: "m1", home: t("135298"), away: t("147435"), kickoff: todayAt(12, 15), status: "finished", homeGoals: 2, awayGoals: 1, round: 17 },
+    { id: "m2", home: t("134010"), away: t("137670"), kickoff: todayAt(17, 30), status: "live", liveLabel: "2. połowa", homeGoals: 1, awayGoals: 0, round: 17 },
+    { id: "m3", home: t("133992"), away: t("135296"), kickoff: todayAt(20, 15), status: "upcoming", round: 17 },
   ];
-
-  // [id, M, W, R, P, bramki+, bramki-, forma]
-  const raw: [string, number, number, number, number, number, number, string][] = [
-    ["lech", 16, 10, 3, 3, 31, 16, "WWDWL"],
-    ["rakow", 16, 9, 4, 3, 24, 13, "WDWWW"],
-    ["jagiellonia", 16, 8, 5, 3, 28, 19, "DWWLW"],
-    ["legia", 16, 8, 4, 4, 26, 17, "WLWDW"],
-    ["gornik", 16, 8, 3, 5, 22, 18, "LWWWD"],
-    ["pogon", 16, 7, 4, 5, 25, 21, "WDLWD"],
-    ["cracovia", 16, 7, 3, 6, 21, 20, "LWDWL"],
-    ["gks", 16, 6, 5, 5, 20, 19, "DDWLW"],
-    ["widzew", 16, 6, 4, 6, 19, 18, "WLLDW"],
-    ["korona", 16, 5, 7, 4, 17, 16, "DDDWW"],
-    ["motor", 16, 6, 3, 7, 22, 27, "LWLWL"],
-    ["zaglebie", 16, 5, 5, 6, 18, 20, "DLWDL"],
-    ["piast", 16, 4, 7, 5, 15, 17, "DDLDW"],
-    ["radomiak", 16, 5, 3, 8, 21, 26, "LLWLW"],
-    ["arka", 16, 4, 5, 7, 14, 21, "WDLLD"],
-    ["wisla-plock", 16, 4, 4, 8, 15, 23, "LDWLL"],
-    ["lechia", 16, 3, 5, 8, 18, 29, "LLDWD"],
-    ["termalica", 16, 2, 4, 10, 13, 31, "LLLDL"],
-  ];
-  const standings: StandingRow[] = raw.map(([id, played, won, drawn, lost, gf, ga, form], i) => ({
-    position: i + 1,
-    team: T[id],
-    played, won, drawn, lost,
-    goalsFor: gf, goalsAgainst: ga,
-    points: won * 3 + drawn,
-    form: form.split("") as StandingRow["form"],
-  }));
-
-  return { source: "demo", season: "demo", today, standings, updatedAt: new Date().toISOString() };
+  return {
+    source: "demo",
+    season: "demo",
+    spotlight: today,
+    spotlightIsToday: true,
+    round: { number: 17, matches: today },
+    standings: computeStandings(past),
+    updatedAt: new Date().toISOString(),
+  };
 }

@@ -8,19 +8,22 @@ export interface Team {
   stadium: string;
   lat: number;
   lon: number;
-  color: string; // kolor klubowy do kółka z inicjałami (bez herbów)
+  color: string; // kolor klubowy (tło, gdy herb się nie wczyta)
+  crest?: string; // adres herbu
 }
 
 export interface Match {
   id: string;
   home: Team;
   away: Team;
-  kickoff: string; // ISO
+  kickoff: string; // ISO, UTC
   status: MatchStatus;
-  minute?: number;
+  /** Opis stanu meczu na żywo, np. "1. połowa", "przerwa". */
+  liveLabel?: string;
   homeGoals?: number;
   awayGoals?: number;
-  round?: string;
+  round: number;
+  venue?: string;
 }
 
 export interface StandingRow {
@@ -37,9 +40,13 @@ export interface StandingRow {
 }
 
 export interface LeagueData {
-  source: "api-football" | "demo";
+  source: "thesportsdb" | "demo";
   season: string;
-  today: Match[];
+  /** Mecze pokazywane na mapie: dzisiejsze albo, gdy dziś nic nie ma, najbliższy dzień meczowy. */
+  spotlight: Match[];
+  spotlightIsToday: boolean;
+  /** Bieżąca kolejka w całości. */
+  round: { number: number; matches: Match[] } | null;
   standings: StandingRow[];
   updatedAt: string;
 }

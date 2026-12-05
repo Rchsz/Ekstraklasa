@@ -1,6 +1,6 @@
 # EkstraStat (nazwa robocza)
 
-Strona statystyczna o Ekstraklasie: dzisiejsze mecze na mapie Polski, lista meczów na żywo i tabela z formą.
+Strona o Ekstraklasie: dzisiejsze mecze na mapie Polski, wyróżniony mecz dnia, tabela z formą, ciekawostki i bieżąca kolejka. Dane są prawdziwe i aktualne (sezon 2026/27).
 
 ## Uruchomienie
 
@@ -9,40 +9,57 @@ npm install
 npm run dev     # http://localhost:3000
 ```
 
-Bez klucza API strona działa na **danych demonstracyjnych** (zmyślone wyniki).
+> **Windows / PowerShell:** jeśli widzisz błąd „running scripts is disabled on this system”, użyj `npm.cmd install` i `npm.cmd run dev`, albo raz wykonaj `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
-Prawdziwe dane: załóż darmowe konto na [api-football.com](https://www.api-football.com/), skopiuj `.env.example` do `.env.local` i wpisz klucz:
+Klucz API nie jest potrzebny.
 
+## Skąd są dane
+
+[TheSportsDB](https://www.thesportsdb.com) (liga 4422, Polish Ekstraklasa), darmowy klucz `123`.
+
+Ograniczenia darmowego klucza i jak je obchodzimy:
+
+| Ograniczenie | Rozwiązanie |
+| --- | --- |
+| Tabela z API ma tylko 5 drużyn | Liczymy tabelę sami z wyników wszystkich meczów (`lib/standings.ts`) |
+| 30 zapytań na minutę | Zakończone kolejki są zapisane w `data/ekstraklasa-2026-2027.json`. Z API dociągamy tylko kolejki z meczami trwającymi lub zaczynającymi się w ciągu 36 h oraz kolejki nowsze niż zapis. Zwykle to 1-3 zapytania co minutę |
+| Brak osobnego endpointu „na żywo” | Stan meczu (1. połowa, przerwa, wynik) przychodzi w danych kolejki, odświeżanych co 60 s |
+
+Raz na jakiś czas (np. w poniedziałek po kolejce) odśwież zapis sezonu:
+
+```bash
+npm run update-data
 ```
-API_FOOTBALL_KEY=twój_klucz
-```
 
-Jeśli API zwróci błąd (np. limit zapytań), strona sama wraca do danych demo.
+Jeśli API w ogóle nie odpowiada i nie ma zapisu, strona pokazuje dane demonstracyjne z żółtą etykietą.
+
+Kolejność w tabeli: punkty, bilans bramek, bramki zdobyte. Regulamin Ekstraklasy przy równej liczbie punktów patrzy najpierw na mecze bezpośrednie, więc w rzadkich przypadkach kolejność może się różnić od oficjalnej.
 
 ## Co jest w środku
 
 | Plik | Co robi |
 | --- | --- |
-| `app/page.tsx` | Strona główna: nagłówek, mapa + mecze, tabela |
-| `components/Intro.tsx` | Animacja wejścia: znak się obraca i rozmywa. Raz na sesję, pomijana kliknięciem lub klawiszem |
-| `components/PolandMap.tsx` | Mapa Polski w SVG ze znacznikami na stadionach gospodarzy (mecz na żywo pulsuje) |
-| `components/MatchList.tsx` | Lista dzisiejszych meczów, połączona z mapą |
-| `components/LeagueTable.tsx` | Tabela ze strefami i formą z 5 ostatnich meczów |
-| `lib/apiFootball.ts` | Pobieranie danych z API-Football (liga 106) |
-| `lib/teams.ts` | Kluby i współrzędne stadionów (API ich nie podaje) |
-| `lib/mock.ts` | Dane demonstracyjne |
+| `app/page.tsx` | Strona główna |
+| `components/Intro.tsx` | Animacja wejścia z logo Ekstraklasy (obrót i rozmycie), raz na sesję |
+| `components/Spotlight.tsx` | Mecz dnia w nagłówku: trwający, najbliższy albo ostatni |
+| `components/PolandMap.tsx` | Mapa Polski w SVG z herbami i wynikami na stadionach gospodarzy |
+| `components/LeagueTable.tsx` | Tabela ze strefami i formą |
+| `components/Insights.tsx` | W formie, najlepszy atak i obrona, średnia goli |
+| `lib/sportsdb.ts` | Pobieranie i łączenie danych |
+| `lib/teams.ts` | Kluby 2026/27: współrzędne stadionów, barwy, herby |
+| `scripts/update-data.mjs` | Odświeżenie zapisu sezonu |
 
-Stack: Next.js (App Router) + TypeScript, czysty CSS, bez zewnętrznej biblioteki map (obrys Polski z Natural Earth, domena publiczna).
+Stack: Next.js (App Router) + TypeScript, czysty CSS.
 
-## Źródła danych
+## Inne źródła danych (porównanie)
 
 | Źródło | Ekstraklasa | Darmowo | Uwagi |
 | --- | --- | --- | --- |
-| **API-Football** (api-sports.io) | tak, wyniki na żywo, terminarz, tabela, składy, statystyki | 100 zapytań dziennie | Wybrane. Darmowy plan może nie obejmować bieżącego sezonu, trzeba sprawdzić po założeniu klucza. Płatny Pro: 7500 zapytań dziennie |
-| TheSportsDB | tak (liga 4422) | tak, klucz testowy | Terminarz i tabela, bez wyników na żywo w wersji darmowej |
-| Sportmonks | tak | nie (darmowy plan to tylko Szkocja i Dania) | Dobre dane, ale płatne |
-| football-data.org | nie | – | Ekstraklasy brak w darmowym planie |
+| **TheSportsDB** | tak | tak, klucz `123` | Używane. Premium daje pełną tabelę, livescore i wyższe limity |
+| API-Football | tak | 100 zapytań dziennie | Wymaga rejestracji. Darmowy plan może nie obejmować bieżącego sezonu |
+| Sportmonks | tak | nie | Ekstraklasa tylko w płatnych planach |
+| football-data.org | nie | – | Brak Ekstraklasy w darmowym planie |
 
-## Uwaga prawna
+## Prawa
 
-Nazwa i logo Ekstraklasy oraz herby klubów są chronione. Dlatego strona używa własnego znaku zastępczego (`components/LogoMark.tsx`) i kółek z inicjałami zamiast herbów. Przed publicznym startem warto to sprawdzić i wybrać własną nazwę.
+Logo Ekstraklasy i herby klubów to znaki towarowe ich właścicieli. Logo pochodzi od właściciela projektu, herby z TheSportsDB. Przed publicznym startem strony warto sprawdzić zasady ich używania.

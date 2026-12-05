@@ -1,54 +1,49 @@
 "use client";
 import type { Match } from "@/lib/types";
-import { formatTime } from "@/lib/format";
 import TeamBadge from "./TeamBadge";
+import MatchStatus from "./MatchStatus";
 
 interface Props {
   matches: Match[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+  withDate?: boolean;
+  compact?: boolean;
 }
 
-const ORDER = { live: 0, upcoming: 1, finished: 2 } as const;
-
-export default function MatchList({ matches, selectedId, onSelect }: Props) {
-  if (matches.length === 0) {
-    return <p className="empty">Dziś nie ma meczów Ekstraklasy. Zajrzyj do tabeli poniżej.</p>;
-  }
-  const sorted = [...matches].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.kickoff.localeCompare(b.kickoff));
-
+export default function MatchList({ matches, selectedId, onSelect, withDate, compact }: Props) {
+  if (matches.length === 0) return <p className="empty">Brak meczów.</p>;
   return (
-    <ul className="matches">
-      {sorted.map((m) => (
-        <li key={m.id}>
-          <button
-            className={`match match--${m.status} ${m.id === selectedId ? "match--active" : ""}`}
-            onClick={() => onSelect(m.id)}
-          >
-            <span className="match__time">
-              {m.status === "live" ? (
-                <span className="live-tag">{m.minute}&apos;</span>
-              ) : m.status === "finished" ? (
-                "Koniec"
-              ) : (
-                formatTime(m.kickoff)
-              )}
-            </span>
-            <span className="match__teams">
-              <span className="match__team">
-                <TeamBadge team={m.home} size={22} /> {m.home.name}
+    <ul className={`matches ${compact ? "matches--compact" : ""}`}>
+      {matches.map((m) => {
+        const homeWin = m.status !== "upcoming" && (m.homeGoals ?? 0) > (m.awayGoals ?? 0);
+        const awayWin = m.status !== "upcoming" && (m.awayGoals ?? 0) > (m.homeGoals ?? 0);
+        return (
+          <li key={m.id}>
+            <button
+              className={`match match--${m.status} ${m.id === selectedId ? "match--active" : ""}`}
+              onClick={() => onSelect?.(m.id)}
+              disabled={!onSelect}
+            >
+              <span className="match__time">
+                <MatchStatus match={m} withDate={withDate} />
               </span>
-              <span className="match__team">
-                <TeamBadge team={m.away} size={22} /> {m.away.name}
+              <span className="match__teams">
+                <span className={`match__team ${awayWin ? "is-loser" : ""}`}>
+                  <TeamBadge team={m.home} size={compact ? 20 : 24} /> {m.home.name}
+                </span>
+                <span className={`match__team ${homeWin ? "is-loser" : ""}`}>
+                  <TeamBadge team={m.away} size={compact ? 20 : 24} /> {m.away.name}
+                </span>
               </span>
-            </span>
-            <span className="match__score">
-              <span>{m.status === "upcoming" ? "–" : m.homeGoals}</span>
-              <span>{m.status === "upcoming" ? "–" : m.awayGoals}</span>
-            </span>
-          </button>
-        </li>
-      ))}
+              <span className="match__score">
+                <span className={awayWin ? "is-loser" : ""}>{m.status === "upcoming" ? "" : m.homeGoals}</span>
+                <span className={homeWin ? "is-loser" : ""}>{m.status === "upcoming" ? "" : m.awayGoals}</span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

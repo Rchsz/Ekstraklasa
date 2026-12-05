@@ -34,7 +34,7 @@ export default function LeagueTable({ rows }: { rows: StandingRow[] }) {
             const diff = r.goalsFor - r.goalsAgainst;
             return (
               <tr key={r.team.id}>
-                <td className={`num pos ${zone(r.position, rows.length)}`}>{r.position}</td>
+                <td className={`num pos ${zone(r.position, rows.length)}`}><span>{r.position}</span></td>
                 <td>
                   <span className="team-cell">
                     <TeamBadge team={r.team} /> {r.team.name}

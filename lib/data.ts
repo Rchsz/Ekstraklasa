@@ -1,17 +1,14 @@
-import { fetchFromApiFootball } from "./apiFootball";
+import { fetchFromSportsDb } from "./sportsdb";
 import { mockLeague } from "./mock";
 import type { LeagueData } from "./types";
 
-/** Prawdziwe dane, gdy jest klucz API. W każdym innym przypadku dane demo. */
+/** Prawdziwe dane z TheSportsDB. Gdy API nie odpowiada, strona pokazuje dane demonstracyjne. */
 export async function getLeagueData(): Promise<LeagueData> {
-  const key = process.env.API_FOOTBALL_KEY;
-  if (!key) return mockLeague();
+  if (process.env.USE_DEMO_DATA === "1") return mockLeague();
   try {
-    const data = await fetchFromApiFootball(key);
-    if (data.standings.length === 0) throw new Error("Pusta tabela");
-    return data;
+    return await fetchFromSportsDb();
   } catch (err) {
-    console.warn("[dane] API-Football niedostępne, używam danych demo:", err);
+    console.warn("[dane] TheSportsDB niedostępne, używam danych demo:", err);
     return mockLeague();
   }
 }
